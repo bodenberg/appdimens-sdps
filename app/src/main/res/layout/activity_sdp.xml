@@ -167,7 +167,7 @@
             android:layout_height="wrap_content"
             android:background="#FFFFFF"
             android:padding="@dimen/_16sdp"
-            android:textSize="@dimen/_12ssp"
+            android:textSize="12sp"
             android:textColor="#212529"
             android:textIsSelectable="true"/>
 
