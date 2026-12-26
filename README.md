@@ -37,14 +37,15 @@ dependencies {
 
 ### Sample app (`:app`)
 
-The sample module ships two **ExampleActivity** entry points that mirror the documentation:
+The sample app opens on the Compose screen, which has buttons for the other two. Every screen shows its values on the device.
 
-| Activity | What it demonstrates |
+| Screen | What it demonstrates |
 | -------- | -------------------- |
-| **`com.example.app.compose.ExampleActivity`** | Jetpack Compose demo (default **launcher**). Includes **section 2 — Aspect ratio**: side-by-side **without vs with** aspect-ratio scaling for `.sdp` / `.sdpa`, `.hdp` / `.hdpa`, `.wdp` / `.wdpa`, plus **`.ssp` / `.sspa`** for text. |
-| **`com.example.app.kotlin.ExampleActivity`** | Kotlin + XML layout (add a manifest entry or run from Android Studio). Logs pixel comparisons for **`sdp` / `sdpa`**, **`hdp` / `hdpa`**, and **`wdp` / `wdpa`** (filter Logcat tag **`AppDimensExample`**, message **`2b. Aspect ratio`**). |
+| **`com.example.app.compose.ExampleActivity`** | Jetpack Compose: `.sdp` / `.hdp` / `.wdp`, aspect ratio (`.sdpa`…), inverters, facilitators, the `scaledDp()` builder, text that follows (`.ssp`) or ignores (`.sem`) the system font size, and physical units. |
+| **`com.example.app.kotlin.ExampleActivity`** | The same features from Kotlin code, with an XML layout that uses `@dimen/_16sdp` and the like. |
+| **`com.example.app.java.ExampleActivity`** | The same from Java. |
 
-Run the `:app` configuration on a device or emulator and open the launcher activity you wire to either class to explore the behavior (rotate or use emulators with different aspect ratios to see the `*a` delta more clearly).
+Run `:app` on a device or emulator, then rotate it, split the window or change the system font size to see the values follow. `ExampleScreensTest` opens the three screens on a phone, in landscape and on a tablet, and checks the values.
 
 ---
 

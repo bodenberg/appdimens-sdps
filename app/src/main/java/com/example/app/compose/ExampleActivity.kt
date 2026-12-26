@@ -23,7 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,6 +61,10 @@ import com.appdimens.sdps.compose.sdpQualifier
 import com.appdimens.sdps.compose.sdpScreen
 import com.appdimens.sdps.compose.ssp
 import com.appdimens.sdps.compose.sspa
+import com.appdimens.sdps.compose.sem
+import com.appdimens.sdps.compose.hsp
+import com.appdimens.sdps.compose.wsp
+import com.appdimens.sdps.compose.DimenPhysicalUnits
 import com.appdimens.sdps.compose.sspRotatePlain
 
 // EN DimenScaled builder for complex conditional dimensions
@@ -136,6 +142,20 @@ fun SdpDemoScreen() {
                     Spacer(Modifier.width(8.dp))
                     Text("⚡ Benchmark — Medir velocidade", fontWeight = FontWeight.Bold)
                 }
+
+                // EN The same features from Kotlin and Java code, with XML layouts.
+                // PT Os mesmos recursos em código Kotlin e Java, com layouts XML.
+                OutlinedButton(
+                    onClick = { context.startActivity(Intent(context, com.example.app.kotlin.ExampleActivity::class.java)) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Kotlin + XML") }
+                OutlinedButton(
+                    onClick = { context.startActivity(Intent(context, com.example.app.java.ExampleActivity::class.java)) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Java + XML") }
+
+                // EN The size of the window right now.   PT O tamanho da janela agora.
+                WindowText()
 
                 // ── 1. CORE EXTENSIONS (sdp / hdp / wdp) ───────────────────
                 SectionTitle("1. Core Extensions")
@@ -345,6 +365,25 @@ fun SdpDemoScreen() {
                 SectionTitle("5. DimenScaled Builder")
 
                 DimenScaledExampleCard()
+
+                // ── 6. TEXT AND FONT SCALE ─────────────────────────────────
+                SectionTitle("6. Text and Font Scale")
+
+                // EN .ssp follows the font size chosen in the system settings; .sem ignores it
+                // PT .ssp segue o tamanho de fonte das configurações do sistema; .sem o ignora
+                Text(".ssp follows the system font size", fontSize = 16.ssp)
+                Text(".sem ignores the system font size", fontSize = 16.sem)
+                Text(".hsp scales with the height", fontSize = 16.hsp)
+                Text(".wsp scales with the width", fontSize = 16.wsp)
+
+                // ── 7. PHYSICAL UNITS ──────────────────────────────────────
+                SectionTitle("7. Physical Units")
+
+                // EN Real sizes, whatever the screen: check them with a ruler
+                // PT Tamanhos reais, em qualquer tela: confira com uma régua
+                PhysicalUnitBar("1 cm", DimenPhysicalUnits.toCm(1f, context.resources))
+                PhysicalUnitBar("25 mm", DimenPhysicalUnits.toMm(25f, context.resources))
+                PhysicalUnitBar("1 inch", DimenPhysicalUnits.toInch(1f, context.resources))
             }
         }
     }
@@ -353,6 +392,34 @@ fun SdpDemoScreen() {
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║                       COMPOSABLE COMPONENTS                       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
+
+/**
+ * EN The screen as the app sees it now. Rotate, split the window or change the system font size and it follows.
+ * PT A tela como o aplicativo a vê agora. Gire, divida a janela ou mude a fonte do sistema e ela acompanha.
+ */
+@Composable
+fun WindowText() {
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    Text(
+        "${configuration.screenWidthDp} × ${configuration.screenHeightDp} dp, " +
+            "smallest width ${configuration.smallestScreenWidthDp} dp, " +
+            "density ${density.density}, font scale ${density.fontScale}"
+    )
+}
+
+/**
+ * EN A bar with a physical length. The physical units return pixels.
+ * PT Uma barra com um comprimento físico. As unidades físicas devolvem pixels.
+ */
+@Composable
+fun PhysicalUnitBar(label: String, lengthPx: Float) {
+    val length = with(LocalDensity.current) { lengthPx.toDp() }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.sdp)) {
+        Text("$label = ${"%.1f".format(length.value)} dp", fontSize = 14.ssp)
+        Box(Modifier.width(length).height(12.sdp).background(MaterialTheme.colorScheme.primary))
+    }
+}
 
 /**
  * EN Section divider title.
