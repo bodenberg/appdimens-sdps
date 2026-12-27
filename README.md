@@ -27,7 +27,7 @@ AppDimens SDP, HDP, WDP is a **pure Android** library (XML + Jetpack Compose + K
 
 ```kotlin
 dependencies {
-    implementation("io.github.bodenberg:appdimens-sdps:3.2.0")
+    implementation("io.github.bodenberg:appdimens-sdps:3.3.0")
 }
 ```
 
@@ -329,6 +329,15 @@ DimenPhysicalUnits.toDpFromInch(1f, resources)
   <img src="IMAGES/screenshot.png" alt="Layout example" width="25%" />
 </p>
 <br/>
+
+---
+
+## ✨ What's New in Version 3.3.0
+
+| Feature | Description |
+|---------|-------------|
+| **Text without font scale (Compose)** | `sem`, `hem` and `wem` cancel the font scale exactly on Android 14 and later, where the system scales large text less than small text |
+| **Example app** | Kotlin and Java screens for every feature |
 
 ---
 
