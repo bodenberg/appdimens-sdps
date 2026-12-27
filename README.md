@@ -106,7 +106,7 @@ val widthToHeight = 50.wdpLh
 
 ```kotlin
 // Compose
-Box(Modifier = Modifier.size(16.sdpa))
+Box(modifier = Modifier.size(16.sdpa))
 Text("Scaled", fontSize = 16.sspa)
 
 // Code
@@ -225,8 +225,10 @@ Use dimension resources directly — all values from `-300` to `600` are pre-gen
         android:layout_width="@dimen/_100hdp"
         android:layout_height="@dimen/_100hdp" />
 
-    <!-- SDP: Scales based on smallest width -->
+    <!-- Text that follows the user's font size: use _16ssp from appdimens-ssps -->
     <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:textSize="@dimen/_16sdp" />
 </LinearLayout>
 ```
@@ -373,40 +375,39 @@ fun scaledDp(value: Int): Float {
 This has several issues:
 - **Calculated on every call** — no caching guarantee, wasted CPU cycles
 - **Arbitrary base width** — the "360dp design base" is a guess that doesn't match all devices
-- **Linear scaling only** — a simple ratio produces values that are either too large on tablets or too small on watches
+- **Mixed units** — `widthPixels` is in pixels and the base is in dp, so the result also depends on the screen density
 - **No qualifier awareness** — ignores Android's built-in resource qualifier system (`values-sw600dp`, `values-h800dp`, etc.)
 
 ### The AppDimens Solution: Pre-Calculated + Qualifier-Aware
 
-AppDimens provides **thousands of `@dimen` resources** generated with **mathematically refined, non-linear scaling curves** tuned for each qualifier bucket:
+AppDimens provides **thousands of `@dimen` resources** calculated ahead of time, one set for each qualifier step:
 
 ```
 res/
-├── values/           → Base values (phones ~320-360dp)
-├── values-sw330dp/   → Slightly larger phones
-├── values-sw360dp/   → Standard phones
-├── values-sw410dp/   → Large phones
-├── values-sw600dp/   → 7" tablets
-├── values-sw720dp/   → 10" tablets
-├── values-sw800dp/   → Large tablets / Chromebooks
-├── values-h600dp/    → Height-based qualifiers
-├── values-h800dp/    → Tall devices
-├── values-w600dp/    → Width-based qualifiers
-└── ...               → + qualifier directories
+├── values/           → Reference: a 300dp-wide window, `_16sdp` = 16
+├── values-sw360dp/   → Phones, `_16sdp` = 19.2
+├── values-sw600dp/   → 7" tablets, `_16sdp` = 32
+├── values-sw720dp/   → 10" tablets, `_16sdp` = 38.4
+├── values-sw1080dp/  → TVs and large screens, `_16sdp` = 57.6
+├── values-hNdp/      → The same steps for the window height (`_16hdp`)
+├── values-wNdp/      → The same steps for the window width (`_16wdp`)
+└── ...               → 358 directories for each of sw, h and w
 ```
 
-Each value is **pre-calculated with a refined mathematical formula** that produces dimensions tuned specifically for that screen category — not a simple linear ratio.
+Each value is `token × N / 300`, where `N` is the size in the directory name: the same linear formula as `sdp` in every AppDimens library. The steps are at most 15dp apart, and Android picks the largest one that is not greater than the window, so a value is never larger than the exact result and stays within one step of it.
+
+For curves that grow more slowly on large screens (auto, power, logarithmic, fluid and others), use [`appdimens-dynamic`](https://github.com/bodenberg/appdimens-dynamic).
 
 ### Why This Matters
 
-| Aspect | Runtime Calculation | AppDimens Pre-Calculated |
+| Aspect | Ad-hoc Runtime Calculation | AppDimens Pre-Calculated |
 |--------|-------------------|-------------------------|
-| **CPU Cost** | Calculated every call | Resolved at build time (zero runtime cost) |
-| **Scaling Quality** | Linear ratio (imprecise) | Non-linear curves tuned per screen category |
+| **CPU Cost** | Calculated every call | Calculated before the build; at runtime Android only looks the resource up |
+| **Scaling** | Depends on each implementation | Linear on a fixed 300dp reference, in steps of at most 15dp |
 | **Android Integration** | Bypasses the resource system | Uses native `@dimen` resources and qualifiers |
 | **Caching** | Depends on implementation | Natively cached by Android Framework |
-| **Orientation Handling** | Manual code required | Automatic via `-land`, `-port` qualifiers |
-| **Predictability** | Values vary continuously | Discrete, designer-friendly values |
+| **Orientation Handling** | Manual code required | `hdp` and `wdp` follow the window by themselves; inverters (`sdpPh`, `sdpLw`, …) swap the axis |
+| **Predictability** | Any value in between | One known value per step, readable in the XML |
 
 ---
 
@@ -510,7 +511,7 @@ AppDimens detects the device form factor using Android's `Configuration.uiMode` 
 | Foldable device support | ✅ Fold/Flip + Half-Open | ❌ | ❌ |
 | Physical units | ✅ mm, cm, inches | ❌ | ❌ |
 | Facilitator functions | ✅ rotate, mode, qualifier, screen | ❌ | ❌ |
-| Qualifier directories | 350+ | ~10 | ~10 |
+| Qualifier directories | 1,074 (358 per axis) | ~10 | ~10 |
 
 ---
 
@@ -521,8 +522,8 @@ AppDimens detects the device form factor using Android's `Configuration.uiMode` 
 3. **Triple Axis Scaling** — SDP + HDP + WDP cover every layout scenario, unlike single-axis alternatives.
 4. **Hybrid Integration** — Works identically in XML, Jetpack Compose, and programmatic Kotlin/Java code.
 5. **Device-Aware** — Built-in detection for TV, Car, Watch, Foldable, and Flip devices with automatic dimension adaptation.
-6. **Pre-Calculated Precision** — Mathematically refined values tuned per screen category, not simple linear ratios.
-7. **Zero Performance Impact** — All values resolved at build time via Android's native resource system.
+6. **Predictable Values** — Every value is `token × step / 300`, written in the XML and easy to check.
+7. **Low Runtime Cost** — Values are calculated before the build; at runtime Android only looks the resource up.
 8. **Full Range** — `-300` to `600` with negative value support for margins, offsets, and animations.
 
 ![Extra demonstration](IMAGES/image.png)
@@ -568,8 +569,12 @@ Same token names and the same math on every platform — [hub](https://github.co
 | Qt 5/6 — QML, Widgets | [appdimens-qt](https://github.com/bodenberg/appdimens-qt) | `AppDimens.sdp(16)` · `16_sdp` |
 | GTK 3/4 and portable C99 | [appdimens-gtk](https://github.com/bodenberg/appdimens-gtk) | `16sdp` (CSS) · `ad_sdp(&m, 16)` |
 | LVGL 8/9 — MCUs, embedded Linux | [appdimens-lvgl](https://github.com/bodenberg/appdimens-lvgl) | `lv_ad_sdp(16)` |
-| Roku — BrightScript / SceneGraph | [appdimens-roku](https://github.com/bodenberg/appdimens-roku) | `ad.sdp(16)` |
+| Roku — BrightScript / SceneGraph | [appdimens-roku](https://github.com/bodenberg/appdimens-roku) | `sdp(16)` · `ad.sdp(16)` |
 | Python — Tkinter, Qt, Kivy, pygame, Blender | [appdimens-py](https://github.com/bodenberg/appdimens-py) | `ad.sdp(16)` |
+| PHP — Laravel, Symfony, WordPress | [appdimens-php](https://github.com/bodenberg/appdimens-php) | `$d->sdp(16)` · `16sdp` |
+| Rust — egui, iced, Slint, Bevy, embedded | [appdimens-rust](https://github.com/bodenberg/appdimens-rust) | `d.sdp(16.0)` |
+| HarmonyOS — ArkTS, ArkUI | [appdimens-harmonyos](https://github.com/bodenberg/appdimens-harmonyos) | `sdp(16)` |
+| Go — Fyne, Gio, Ebitengine | [appdimens-go](https://github.com/bodenberg/appdimens-go) | `d.Sdp(16)` |
 | Games — Unity, Unreal, Godot, C/C++, .NET, Android | [appdimens-games](https://github.com/bodenberg/appdimens-games) | `64f.ASdp()` · `AppDimens.asdp(64)` · `appdimens::asdp(64)` |
 
 <!-- appdimens-family:end -->
