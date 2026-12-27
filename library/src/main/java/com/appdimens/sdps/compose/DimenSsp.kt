@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.appdimens.sdps.common.DpQualifier
 import com.appdimens.sdps.common.Inverter
@@ -734,6 +735,8 @@ fun Int.toDynamicScaledSp(
     return if (fontScale) {
         dpValue.sp
     } else {
-        (dpValue / LocalDensity.current.fontScale).sp
+        // The sp that the system font scale turns back into this size, also where it is not linear
+        // (Android 14 and later).
+        with(LocalDensity.current) { dpValue.dp.toSp() }
     }
 }
