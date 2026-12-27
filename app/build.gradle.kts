@@ -98,9 +98,9 @@ android {
 dependencies {
     api(project(":library"))
 
-    //implementation("io.github.bodenberg:appdimens-sdps:3.2.0")
+    //implementation("io.github.bodenberg:appdimens-sdps:3.3.0")
     // or
-    //implementation("com.github.bodenberg.appdimens:appdimens-sdps:3.2.0")
+    //implementation("com.github.bodenberg.appdimens:appdimens-sdps:3.3.0")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
